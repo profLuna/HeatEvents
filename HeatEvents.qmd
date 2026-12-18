@@ -207,9 +207,13 @@ MESurban |>
        x = "", y = "Extreme Heat Days")
 ```
 
-As described above, the Extreme Heat Days indicator is a component of MassEnviroScreen's cumulative calculation of "burdened areas." However, the contribution of Extreme Heat Days to the designation of "burdened areas" is not simple. As illustrated in @fig-boxplot below, there is little difference in the distribution or median number of Extreme Heat Events between burdened and non-burdened block groups. This means that for most block groups, Extreme Heat Days is not the deciding factor in whether a block group is identified as burdened or not. 
+
 ```{r}
 #| label: fig-boxplot
+#| eval: false
+#| include: false
+
+# As described above, the Extreme Heat Days indicator is a component of MassEnviroScreen's cumulative calculation of "burdened areas." However, the contribution of Extreme Heat Days to the designation of "burdened areas" is not simple. As illustrated in @fig-boxplot below, there is little difference in the distribution or median number of Extreme Heat Events between burdened and non-burdened block groups. This means that for most block groups, Extreme Heat Days is not the deciding factor in whether a block group is identified as burdened or not. 
 
 MES |> 
   st_drop_geometry() |> 

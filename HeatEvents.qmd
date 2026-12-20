@@ -74,24 +74,24 @@ tmaxStack19962025 <- rast("../../PRISM/tmaxStack19962025.tif")
 
 # # read in combined tmaxCount tif for MA
 # tmaxCount <- rast("../../PRISM/tmaxStack19962025Count.tif")
-# 
+# #
 # # project to MA state plane and crop to MA
-# tmaxCount <- project(tmaxCount, "EPSG:26986") |> 
-#   crop(y = MES) |> 
+# tmaxCount <- project(tmaxCount, "EPSG:26986") |>
+#   crop(y = MES) |>
 #   mask(mask = MES)
 # 
 # # create maps and arrange
-# tmaxCountMap <- tm_shape(tmaxCount) + 
-#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-#                                            style = "quantile", 
-#                                            n = 5), 
+# tmaxCountMap <- tm_shape(tmaxCount) +
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd",
+#                                            style = "quantile",
+#                                            n = 5),
 #             # col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
 #             col_alpha = 0.6,
-#             col.legend = tm_legend("Heat Event Count by 800m Grid Cell", 
+#             col.legend = tm_legend("Heat Event Count by 800m Grid Cell",
 #                                    orientation = "landscape",
-#                                    position = tm_pos_out("center", "bottom"), 
+#                                    position = tm_pos_out("center", "bottom"),
 #                                    frame = FALSE
-#                                    # height = 10, 
+#                                    # height = 10,
 #                                    # title.size = 0.7,
 #                                    # text.size = 0.5)
 #             )) +
@@ -104,9 +104,9 @@ tmaxStack19962025 <- rast("../../PRISM/tmaxStack19962025.tif")
 # 
 # MESheatEventsMap <- tm_shape(MES) +
 #   tm_fill(fill = "CLIMpctilH",
-#           fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-#                                            style = "quantile", 
-#                                            n = 5), 
+#           fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd",
+#                                            style = "quantile",
+#                                            n = 5),
 #             fill_alpha = 0.6,
 #           fill.legend = tm_legend(show = FALSE)) +
 #   tm_basemap("Esri.WorldTopoMap") +
@@ -120,11 +120,11 @@ tmaxStack19962025 <- rast("../../PRISM/tmaxStack19962025.tif")
 #     position = tm_pos_out("center", "bottom"),
 #     orientation = "landscape"
 #   )
+# #
+# EHDindicator <- tmap_arrange(tmaxCountMap, MESheatEventsMap, ncol = 2, outer.margins = c(-0.1,0.02,0.02,0.02))
 # 
-# EHDindicator <- tmap_arrange(tmaxCountMap, MESheatEventsMap, ncol = 2)
-
-# ONLY RUN INTERACTIVELY OTHERWISE BASEMAP GETS LOST DURING RENDER
-# tmap_save(EHDindicator, filename = "HeatEvents800BGPctile.png", width = 6, height = 3, units = "in", dpi = 600, 
+# # ONLY RUN INTERACTIVELY OTHERWISE BASEMAP GETS LOST DURING RENDER
+# tmap_save(EHDindicator, filename = "HeatEvents800BGPctile.png", width = 6, height = 3, units = "in", dpi = 600,
 #           device = ragg::agg_png)
 ```
 ![Massachusetts Heat Events](HeatEvents800BGPctile.png){#fig-heatEvents fig-alt="Map of Massachusetts heat event counts by 800m grid cell and heat event percentiles by block group" .lightbox}
@@ -296,14 +296,14 @@ myrw <- st_read("../../MASSGIS/watshdp1.shp", quiet = TRUE) |>
 Aug12temp3pm <- rast("../WHM_3PM_Temp.tif")
 
 # RENDER INTERACTIVELY TO PROTECT QUALITY OF BASEMAP IN FINAL IMAGE
-# Aug12temp3pmMap <- tm_shape(Aug12temp3pm) + 
+# Aug12temp3pmMap <- tm_shape(Aug12temp3pm) +
 #   tm_raster(col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
 #             col_alpha = 0.6,
 #             col.legend = tm_legend(title = "3pm Modeled Air Temp F",
 #                                    position = tm_pos_out("center", "bottom"),
-#                                    orientation = "landscape", 
+#                                    orientation = "landscape",
 #                                    frame = FALSE)) +
-#   tm_shape(myrw) +
+#   tm_shape(myrw, is.main = TRUE) +
 #   tm_borders(lwd = 2) +
 #   tm_basemap("Esri.WorldTopoMap") +
 #   tm_title("Wicked Hot Mystic - Aug 12, 2021")
@@ -315,9 +315,9 @@ Aug12temp3pm <- rast("../WHM_3PM_Temp.tif")
 # 
 # MESheatEventsMap2 <- tm_shape(MES) +
 #   tm_polygons(fill = "HeatEvents",
-#           fill.scale = tm_scale_intervals(values = pal, 
-#                                            style = "quantile", 
-#                                            n = 5), 
+#           fill.scale = tm_scale_intervals(values = pal,
+#                                            style = "quantile",
+#                                            n = 5),
 #             fill_alpha = 0.6,
 #           col = NULL,
 #           fill.legend = tm_legend(show = FALSE)) +
@@ -336,9 +336,9 @@ Aug12temp3pm <- rast("../WHM_3PM_Temp.tif")
 #     orientation = "landscape"
 #   )
 # 
-# WHMvsEHD <- tmap_arrange(Aug12temp3pmMap, MESheatEventsMap2, ncol = 2)
+# WHMvsEHD <- tmap_arrange(Aug12temp3pmMap, MESheatEventsMap2, ncol = 2, outer.margins = c(-0.11,0.02,0.01,0.02))
 # 
-# tmap_save(WHMvsEHD, filename = "WHMvsEHD.png", dpi = 600, width = 4, height = 3.5, units = "in", device = ragg::agg_png)
+# tmap_save(WHMvsEHD, filename = "WHMvsEHD.png", dpi = 600, width = 4, height = 3, units = "in", device = ragg::agg_png)
 ```
 ![Modeled air temperature in the Mystic River Watershed on August 12, 2021](WHMvsEHD.png){#fig-WHM3pm fig-alt="Maps comparing modeled air temperatures on August 12, 2021 in the Mystic River Watershed in Massachusetts" .lightbox}
 
@@ -358,30 +358,30 @@ Aug122021 <- project(Aug122021, "EPSG:26986") |>
 
 # # RUN INTERACTIVELY TO PRESERVE QUALITY OF BASEMAP IN PNG
 # # crop PRISM raster to Mystic River Watershed to provide common raster
-# Aug122021myrw <- crop(Aug122021, myrw) |> 
+# Aug122021myrw <- crop(Aug122021, myrw) |>
 #   mask(mask = myrw)
 # 
 # # resample MYRWA 3pm temp to PRISM and compare
 # Aug12temp3pm800m <- resample(Aug12temp3pm, Aug122021myrw, method = "average")
 # 
 # # create maps contrasting the two
-# Aug12temp3pmMap800 <- tm_shape(Aug12temp3pm800m) + 
-#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-#                                            style = "quantile", 
+# Aug12temp3pmMap800 <- tm_shape(Aug12temp3pm800m) +
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd",
+#                                            style = "quantile",
 #                                            n = 5),
 #             col_alpha = 0.6,
 #             col.legend = tm_legend(title = "Temp F",
 #                                    position = tm_pos_out("center", "bottom"),
 #                                    orientation = "landscape",
 #                                    frame = FALSE)) +
-#   tm_shape(myrw) +
+#   tm_shape(myrw, is.main = TRUE) +
 #   tm_borders(lwd = 2) +
 #   tm_basemap("Esri.WorldTopoMap") +
 #   tm_title("Wicked Hot Mystic 800m - Aug 12, 2021")
 # 
-# PRISMAug12 <- tm_shape(Aug122021myrw) + 
-#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-#                                            style = "quantile", 
+# PRISMAug12 <- tm_shape(Aug122021myrw) +
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd",
+#                                            style = "quantile",
 #                                            n = 5),
 #             col_alpha = 0.6,
 #             col.legend = tm_legend(title = "Temp F",
@@ -393,9 +393,9 @@ Aug122021 <- project(Aug122021, "EPSG:26986") |>
 #   tm_basemap("Esri.WorldTopoMap") +
 #   tm_title("PRISM Max Air Temp - Aug 12, 2021")
 # 
-# map800mTemp <- tmap_arrange(Aug12temp3pmMap800, PRISMAug12, ncol = 2)
+# map800mTemp <- tmap_arrange(Aug12temp3pmMap800, PRISMAug12, ncol = 2, outer.margins = c(-0.11,0.02,0.005,0.02))
 # 
-# tmap_save(map800mTemp, filename = "map800mTemp.png", dpi = 600, width = 4, height = 3.5, units = "in", 
+# tmap_save(map800mTemp, filename = "map800mTemp.png", dpi = 600, width = 4, height = 3, units = "in",
 #           device = ragg::agg_png)
 ```
 ![Comparison of modeled air temperature in the Mystic River Watershed on August 12, 2021](map800mTemp.png){#fig-map800mTemp fig-alt="Maps comparing modeled air temperatures on August 12, 2021 in the Mystic River Watershed in Massachusetts" .lightbox}
@@ -437,9 +437,9 @@ PRISMheatState <- tm_shape(Aug122021) +
    tm_shape(ma_urban2, is.main = TRUE) +
   tm_basemap("Esri.WorldTopoMap")
  
- PRISMheatState <- tmap_arrange(PRISMheatState, PRISMheatBOS, ncol = 2)
+ PRISMheatState <- tmap_arrange(PRISMheatState, PRISMheatBOS, ncol = 2, outer.margins = c(-0.11,0.02,0.005,0.02))
  
- tmap_save(PRISMheatState, filename = "PRISMheatState.png", dpi = 600, width = 4, height = 3.5, units = "in", device = ragg::agg_png)
+ tmap_save(PRISMheatState, filename = "PRISMheatState.png", dpi = 600, width = 4, height = 3, units = "in", device = ragg::agg_png)
 ```
 ![PRISM maximum temperatures across Massachusetts on August 12, 2021](PRISMheatState.png){#fig-PRISMheatState fig-alt="Map of PRISM maximum temperatures across Massachusetts on August 12, 2021" .lightbox}
 

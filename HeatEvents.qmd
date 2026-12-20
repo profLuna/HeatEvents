@@ -47,8 +47,7 @@ The Extreme Heat Days indicator was generated from daily maximum surface air tem
 
 To generate the **Extreme Heat Days indicator** for MassEnviroScreen, daily maximum air temperatures for the period 1996 through 2025 were downloaded from the [PRISM Group at Oregon State University](https://prism.oregonstate.edu/){.external target="_blank"} using the `prism` package in R. PRISM data sets are provided as single-layer grids covering the coterminous US for each day at 800-meter resolution. These grids were stacked and a count of runs of days with temperatures equal to or greater than 85°F for 3 or more consecutive days were summed, providing a total count of the number of runs of 3 days or more at or above 85°F per pixel or grid cell. These grid-level values were then aggregated to Census block groups in Massachusetts, providing an average count of Extreme Heat Days per block group. Finally, these averaged counts were normalized to percentiles, or ranks, in order to make the Extreme Heat Days indicator comparable with other indicators in MassEnviroScreen. @fig-heatEvents compares the 800-meter grid cell unhealthy heat event count and the same data aggregated to Census block groups and normalized to percentiles. As should be evident, the process of aggregating and then normalizing from 800-meter grid cells to block groups does not affect the basic pattern across the state, but it does affect smaller scale patterns and reduces the distribution of values. 
 ```{r}
-#| label: fig-heatEvents
-#| fig-width: 7
+#| label: heatEvents
 
 # read in downloaded MassEnviroScreen dataset to sf format
 MES <- st_read("../MassEnviroScreen.shp", quiet = TRUE) |> 
@@ -73,46 +72,66 @@ tmaxStack19962025 <- rast("../../PRISM/tmaxStack19962025.tif")
 # writeRaster(tmaxCount, "../../PRISM/tmaxStack19962025Count.tif", overwrite = TRUE, 
 #             gdal=c("COMPRESS=NONE", "TFW=YES"), datatype = "FLT4S")
 
-# read in combined tmaxCount tif for MA
-tmaxCount <- rast("../../PRISM/tmaxStack19962025Count.tif")
+# # read in combined tmaxCount tif for MA
+# tmaxCount <- rast("../../PRISM/tmaxStack19962025Count.tif")
+# 
+# # project to MA state plane and crop to MA
+# tmaxCount <- project(tmaxCount, "EPSG:26986") |> 
+#   crop(y = MES) |> 
+#   mask(mask = MES)
+# 
+# # create maps and arrange
+# tmaxCountMap <- tm_shape(tmaxCount) + 
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
+#                                            style = "quantile", 
+#                                            n = 5), 
+#             # col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
+#             col_alpha = 0.6,
+#             col.legend = tm_legend("Heat Event Count by 800m Grid Cell", 
+#                                    orientation = "landscape",
+#                                    position = tm_pos_out("center", "bottom"), 
+#                                    frame = FALSE
+#                                    # height = 10, 
+#                                    # title.size = 0.7,
+#                                    # text.size = 0.5)
+#             )) +
+#   tm_basemap("Esri.WorldTopoMap")
+# 
+# # workaround because tmap chokes on landscape legend with fill_alpha
+# pal <- cols4all::c4a("brewer.yl_or_rd", n = 5)
+# breaks <- quantile(MES$CLIMpctilH, probs = seq(0, 1, length.out = 6), na.rm = TRUE)
+# labels <- paste0(round(breaks[-6], 1), " to ", round(breaks[-1], 1))
+# 
+# MESheatEventsMap <- tm_shape(MES) +
+#   tm_fill(fill = "CLIMpctilH",
+#           fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
+#                                            style = "quantile", 
+#                                            n = 5), 
+#             fill_alpha = 0.6,
+#           fill.legend = tm_legend(show = FALSE)) +
+#   tm_basemap("Esri.WorldTopoMap") +
+#   tm_add_legend(
+#     type = "polygons",
+#     fill = pal,
+#     # fill_alpha = 0.6,
+#     col = NA,
+#     labels = labels,
+#     title = "Heat Event Percentile by Block Group",
+#     position = tm_pos_out("center", "bottom"),
+#     orientation = "landscape"
+#   )
+# 
+# EHDindicator <- tmap_arrange(tmaxCountMap, MESheatEventsMap, ncol = 2)
 
-# project to MA state plane and crop to MA
-tmaxCount <- project(tmaxCount, "EPSG:26986") |> 
-  crop(y = MES) |> 
-  mask(mask = MES)
-
-# create maps and arrange
-tmaxCountMap <- tm_shape(tmaxCount) + 
-  tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-                                           style = "quantile", 
-                                           n = 5), 
-            # col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
-            col_alpha = 0.6,
-            col.legend = tm_legend("Heat Event Count\nby 800m Grid Cell" 
-                                   # orientation = "landscape",
-                                   # position = tm_pos_in("left", "bottom"), 
-                                   # height = 10, 
-                                   # title.size = 0.7,
-                                   # text.size = 0.5)
-            )) +
-  tm_basemap("Esri.WorldTopoMap")
-
-MESheatEventsMap <- tm_shape(MES) +
-  tm_fill(fill = "CLIMpctilH",
-          fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-                                           style = "quantile", 
-                                           n = 5), 
-            fill_alpha = 0.6,
-          fill.legend = tm_legend("Heat Event Percentile\nby Block Group")) +
-  tm_basemap("Esri.WorldTopoMap")
-
-tmap_arrange(tmaxCountMap, MESheatEventsMap, ncol = 2)
+# ONLY RUN INTERACTIVELY OTHERWISE BASEMAP GETS LOST DURING RENDER
+# tmap_save(EHDindicator, filename = "HeatEvents800BGPctile.png", width = 6, height = 3, units = "in", dpi = 600, 
+#           device = ragg::agg_png)
 ```
-
+![Massachusetts Heat Events](HeatEvents800BGPctile.png){#fig-heatEvents fig-alt="Map of Massachusetts heat event counts by 800m grid cell and heat event percentiles by block group" .lightbox}
 
 ## Geographic Pattern of Extreme Heat Days
 
-Overall, the geographic pattern of heat events, or Extreme Heat Days indicator, shows that they have been most frequent in the inland parts of the state, in greater Boston away from the coast, and reaching deep into Middlesex County. The other large geographic concentration is in the region around Springfield in western Massachusetts, straddling both Hampden and Hampshire Counties. The areas subject to more Extreme Heat Days are generally reasonable from a climatological perspective. These areas are generally unaffected by the moderating effect of the ocean, at lower elevations, and often within river valleys that create opportunities for temperature inversions that can trap warmer air near the surface. 
+Overall, the geographic pattern of heat events, or Extreme Heat Days indicator, shows that they have been most frequent in the inland parts of the state, in greater Boston away from the coast, and throughout Middlesex County. The other large geographic concentration is in the region around Springfield in western Massachusetts, along the Connecticut River valley straddling  Hampden and Hampshire Counties. The areas subject to more Extreme Heat Days are reasonable from a climatological perspective. These areas are generally unaffected by the moderating effect of the ocean, at lower elevations, and often within river valleys that create opportunities for temperature inversions that can trap warmer air near the surface. 
 
 ### Communities with greater Extreme Heat Days
 The municipalities with highest heat event, or Extreme Heat Days, frequency are predominantly in central and western Massachusetts (see @fig-muni90Map).
@@ -150,10 +169,10 @@ tm_shape(MES_muni) +
   tm_title("90th Percentile Massachusetts Municipalities\nfor Heat Event Frequency")
 ```
 
-There is also a difference in Extreme Heat Day frequency between the urban and non-urban areas of the state, which is consistent with expectation. Urban areas, with greater levels of impervious surface and less tree canopy cover, tend to retain heat and become hotter than surrounding rural or less developed areas. @fig-heatUrbanMap shows urban areas of the state, defined by the US Census, overlaid on Extreme Heat Days by block group. @fig-urbanHeatBoxplot contrasts the disribution of Extreme Heat Days between urban and non-urban block groups across the state. 
+There is also a difference in Extreme Heat Day frequency between the urban and non-urban areas of the state, which is consistent with expectation. Urban areas, with greater levels of impervious surface and less tree canopy cover, tend to retain heat and become hotter than surrounding rural or less developed areas. #fig-UrbanMap shows urban areas of the state, defined by the US Census, overlaid on Extreme Heat Days by block group. @fig-urbanHeatBoxplot contrasts the disribution of Extreme Heat Days between urban and non-urban block groups across the state. 
 ```{r}
-#| label: fig-heatUrbanMap
-#| fig-width: 7
+#| label: heatUrbanMap
+#| eval: false
 
 # compare extreme heat days between urban and non-urban areas of the state
 ma_state <- states(cb = TRUE, year = 2024) |> 
@@ -179,34 +198,63 @@ MESurban <- select(MES, GEOID) |>
   replace_na(list(urban = "Not Urban"))
 
 # map of urban and non-urban areas of the state
-tm_shape(MES) +
+# workaround because tmap chokes on landscape legend with fill_alpha
+pal <- cols4all::c4a("brewer.yl_or_rd", n = 5)
+breaks <- quantile(MES$HeatEvents, probs = seq(0, 1, length.out = 6), na.rm = TRUE)
+labels <- paste0(round(breaks[-6], 1), " to ", round(breaks[-1], 1))
+
+HeatUrban <- tm_shape(MES) +
   tm_fill(fill = "HeatEvents",
           fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
                                            style = "quantile", 
                                            n = 5), 
             fill_alpha = 0.6,
-          fill.legend = tm_legend("Extreme Heat Days")) +
-  tm_shape(ma_urban) + tm_fill(fill = "gray", fill_alpha = 0.6) +
+          fill.legend = tm_legend(show = FALSE)) +
+  tm_shape(ma_urban) + 
+  # tm_polygons(fill = NA, pattern = "hatch") +
+  tm_fill(fill = "gray", fill_alpha = 0.6) +
   tm_add_legend(fill = "gray",
     col = "gray",
     type = "polygons",
     labels = "Urban") +
   tm_basemap("Esri.WorldTopoMap") +
-  tm_title("Extreme Heat Days and Urbanicity")
+  tm_title("Extreme Heat Days and Urbanicity") +
+  tm_add_legend(
+    type = "polygons",
+    fill = pal,
+    # fill_alpha = 0.6,
+    col = NA,
+    labels = labels,
+    title = "Extreme Heat Days",
+    position = tm_pos_out("center", "bottom"),
+    orientation = "landscape"
+  )
+
+tmap_save(HeatUrban, "HeatUrban.png", width = 4, height = 4, units = "in", dpi = 600, 
+          device = ragg::agg_png)
 ```
-
 ```{r}
-#| label: fig-urbanHeatBoxplot
+#| label: urbanHeatBoxplot
+#| eval: false
 
-MESurban |> 
+urbanBplot <- MESurban |> 
   st_drop_geometry() |> 
   ggplot(aes(x = urban, y = HeatEvents)) +
   geom_boxplot() + 
   theme_minimal() +
-  labs(title = "Extreme Heat Days in Urban and Non-Urban Block Groups",
+  labs(title = "Extreme Heat Days by Urbanicity",
        x = "", y = "Extreme Heat Days")
+
+ggsave("urbanBplot.png", width = 3.5, height = 3, units = "in")
 ```
 
+::: {#fig-heatUrbanMap layout-ncol=2}
+
+![Map of Heat Events and Urbanicity](HeatUrban.png){#fig-UrbanMap fig-alt="Map of Massachusetts Extreme Heat Days overlaid with areas designated as urban" .lightbox}
+
+![Boxplot of Heat Events and Urbanicity](urbanBplot.png){#fig-urbanHeatBoxplot fig-alt="Boxplot of Massachusetts Extreme Heat Days overlaid with areas designated as urban"}
+
+:::
 
 ```{r}
 #| label: fig-boxplot
@@ -229,7 +277,7 @@ MES |>
 
 ## Extreme Heat Days vs Other Heat Metrics
 
-The Extreme Heat Days indicator may not necessarily agree with other geographic metrics of heat. The Extreme Heat Days indicator is a count of days that exceed a specific threshold - 85F - over several contiguous days. This is different from measuring the *magnitude* of heat experienced by a locality or community. For example, a community that experienced 3 days of 95F+ temperatures would be counted the same as one that experienced 3 days of 85F+ temperatures. Thus, the Extreme Heat Days indicator does not measure the level or magnitude of heat experienced by a community. Rather, it measures how often a community has exceeded a specific temperature threshold. 
+The Extreme Heat Days indicator may not necessarily agree with other geographic metrics of heat. The Extreme Heat Days indicator is a count of days that exceed a specific threshold - 85°F - over several contiguous days. This is different from measuring the *magnitude* of heat experienced by a locality or community. For example, a community that experienced 3 days of 95°F temperatures would be counted the same as one that experienced 3 days of 85°F temperatures. Thus, the Extreme Heat Days indicator does not measure the level or magnitude of heat experienced by a community. Rather, it measures how often a community has exceeded a specific health-based, temperature threshold. 
 
 The Extreme Heat Days indicator is aggregated at the Census block group level. This level of aggregation means that the detail of more spatially granular measures is attenuated so that extreme values are masked or less apparent. In addition, block groups are drawn by the Census with attention to capturing similar numbers of people. They do not necessarily follow topographic or land use patterns that may be more relevant to climatic conditions, which may muddle natural climatic patterns that might otherwise be revealed. 
 
@@ -238,8 +286,7 @@ Finally, the Extreme Heat Days indicator was developed as a statewide, comparati
 ### Example: Wicked Hot Mystic
 On August 12th and 13th 2021, the Museum of Science, Boston, in partnership with the Resilient Mystic River Collaborative (RMC), Mystic River Watershed Association, and the Metropolitan Area Planning Council collaborated with over 80 volunteers to collect high resolution temperature and air quality data within the Mystic River Watershed area. The data collected from this effort was used to create a high resolution model of surface air temperatures at different time points throughout those two days - the [Wicked Hot Mystic project](https://www.mos.org/case-study/wicked-hot-mystic){.external target="_blank"}. @fig-WHM3pm below shows the Wicked Hot Mystic air temperature at 3pm on August 12, 2021, compared to the Extreme Heat Days map by Census block group. 
 ```{r}
-#| label: fig-WHM3pm
-#| fig-width: 7
+#| label: WHM3pm
 
 # download MASSGIS Major Watersheds layer from https://www.mass.gov/info-details/massgis-data-major-watersheds 
 myrw <- st_read("../../MASSGIS/watshdp1.shp", quiet = TRUE) |> 
@@ -248,54 +295,58 @@ myrw <- st_read("../../MASSGIS/watshdp1.shp", quiet = TRUE) |>
 # read in MyRWA 3pm temp raster
 Aug12temp3pm <- rast("../WHM_3PM_Temp.tif")
 
-Aug12temp3pmMap <- tm_shape(Aug12temp3pm) + 
-  tm_raster(col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
-            col_alpha = 0.6,
-            col.legend = tm_legend(title = "3pm Temp F",
-                                   position = tm_pos_out("center", "bottom"),
-                                   orientation = "landscape")) +
-  tm_shape(myrw) +
-  tm_borders(lwd = 2) +
-  tm_basemap("Esri.WorldTopoMap") +
-  tm_title("Wicked Hot Mystic Modeled Air Temp - Aug 12, 2021")
-
-# workaround because tmap chokes on landscape legend with fill_alpha
-pal <- cols4all::c4a("brewer.yl_or_rd", n = 5)
-breaks <- quantile(MES$HeatEvents, probs = seq(0, 1, length.out = 6), na.rm = TRUE)
-labels <- paste0(round(breaks[-6], 1), " to ", round(breaks[-1], 1))
-
-MESheatEventsMap2 <- tm_shape(MES) +
-  tm_polygons(fill = "HeatEvents",
-          fill.scale = tm_scale_intervals(values = pal, 
-                                           style = "quantile", 
-                                           n = 5), 
-            fill_alpha = 0.6,
-          col = NULL,
-          fill.legend = tm_legend(show = FALSE)) +
-  tm_shape(myrw, is.main = TRUE) +
-  tm_borders(lwd = 2) +
-  tm_basemap("Esri.WorldTopoMap") +
-  tm_title("Extreme Heat Days - 1996 to 2025") +
-  tm_add_legend(
-    type = "polygons",
-    fill = pal,
-    # fill_alpha = 0.6,
-    col = NA,
-    labels = labels,
-    title = "Extreme Heat Days by Block Group",
-    position = tm_pos_out("center", "bottom"),
-    orientation = "landscape"
-  )
-
-tmap_arrange(Aug12temp3pmMap, MESheatEventsMap2, ncol = 2)
+# RENDER INTERACTIVELY TO PROTECT QUALITY OF BASEMAP IN FINAL IMAGE
+# Aug12temp3pmMap <- tm_shape(Aug12temp3pm) + 
+#   tm_raster(col.scale = tm_scale_continuous(values = "brewer.yl_or_rd"),
+#             col_alpha = 0.6,
+#             col.legend = tm_legend(title = "3pm Modeled Air Temp F",
+#                                    position = tm_pos_out("center", "bottom"),
+#                                    orientation = "landscape", 
+#                                    frame = FALSE)) +
+#   tm_shape(myrw) +
+#   tm_borders(lwd = 2) +
+#   tm_basemap("Esri.WorldTopoMap") +
+#   tm_title("Wicked Hot Mystic - Aug 12, 2021")
+# 
+# # workaround because tmap chokes on landscape legend with fill_alpha
+# pal <- cols4all::c4a("brewer.yl_or_rd", n = 5)
+# breaks <- quantile(MES$HeatEvents, probs = seq(0, 1, length.out = 6), na.rm = TRUE)
+# labels <- paste0(round(breaks[-6], 1), " to ", round(breaks[-1], 1))
+# 
+# MESheatEventsMap2 <- tm_shape(MES) +
+#   tm_polygons(fill = "HeatEvents",
+#           fill.scale = tm_scale_intervals(values = pal, 
+#                                            style = "quantile", 
+#                                            n = 5), 
+#             fill_alpha = 0.6,
+#           col = NULL,
+#           fill.legend = tm_legend(show = FALSE)) +
+#   tm_shape(myrw, is.main = TRUE) +
+#   tm_borders(lwd = 2) +
+#   tm_basemap("Esri.WorldTopoMap") +
+#   tm_title("Extreme Heat Days - 1996 to 2025") +
+#   tm_add_legend(
+#     type = "polygons",
+#     fill = pal,
+#     # fill_alpha = 0.6,
+#     col = NA,
+#     labels = labels,
+#     title = "Extreme Heat Days by Block Group",
+#     position = tm_pos_out("center", "bottom"),
+#     orientation = "landscape"
+#   )
+# 
+# WHMvsEHD <- tmap_arrange(Aug12temp3pmMap, MESheatEventsMap2, ncol = 2)
+# 
+# tmap_save(WHMvsEHD, filename = "WHMvsEHD.png", dpi = 600, width = 4, height = 3.5, units = "in", device = ragg::agg_png)
 ```
+![Modeled air temperature in the Mystic River Watershed on August 12, 2021](WHMvsEHD.png){#fig-WHM3pm fig-alt="Maps comparing modeled air temperatures on August 12, 2021 in the Mystic River Watershed in Massachusetts" .lightbox}
 
-How do we compare this high resolution, single-hour air temperature map of Wicked Hot Mystic to a 30-year count of Extreme Heat Events by Census block group? These are two very different metrics at different levels of both spatial and temporal resolution. However, the underlying PRISM data on which the Extreme Heat Days indicator is built actually incorporates daily maximum air temperatures comparable to the Wicked Hot Mystic data. In order to understand how the Wicked Hot Mystic data compares to the PRISM data underlying Extreme Heat Days, we can extract maximum daily air temperature from PRISM for the same day and then resample the Wicked Hot Mystic data to the same spatial resolution - an apples to apples comparison that can reveal substantive differences. 
+How do we compare this high resolution, single-hour air temperature map of Wicked Hot Mystic to a 30-year count of Extreme Heat Events by Census block group? These are two very different metrics at different levels of both spatial and temporal resolution. However, the PRISM data on which the Extreme Heat Days indicator is built incorporates daily maximum air temperatures comparable to the Wicked Hot Mystic data. In order to understand how the Wicked Hot Mystic data compares to the PRISM data underlying Extreme Heat Days, we can extract maximum daily air temperature from PRISM for the same day and then resample the Wicked Hot Mystic data to the same spatial resolution - an "apples to apples" comparison. 
 
-When we aggregate the Wicked Hot Mystic modeled air temperature data from its native, sub-meter resolution to the 800-meter resolution of the PRISM data of maximum air temperature on the same day, we can see that the data sets are not dramatically different (see @fig-map800mTemp). Although the Wicked Hot Mystic temperatures have a wider range with higher absolute temperatures, both are divided into quintiles by color. The light yellow represents the first quintile, or lowest 20% of temperature values within the Mystic River Watershed. Conversely, the darkest red represents the fifth quintile, or top 20% of highest temperatures. This relative distribution allows us to see that, in both cases, the highest temperatures were concentrated along the coast, emanating from Logan Airport. Temperatures cool as we go west and north. The biggest difference in pattern is that the Wicked Hot Mystic map shows a strong southeast to northwest gradient, dropping off dramatically northwest of Malden and Medford. By contrast, the the PRISM max temperature map shows north-south gradient, with warmest temperatures running from Logan to Somerville, and dropping as one heads north of that line. 
+When we aggregate the Wicked Hot Mystic modeled air temperature data from its native, sub-meter resolution to the 800-meter resolution of the PRISM data of maximum air temperature on the same day, we can see that the data sets are fairly similar (see @fig-map800mTemp). Although the Wicked Hot Mystic temperatures have a wider range with higher absolute temperatures, the *relative* distribution of temperatures is similar. Light yellow areas represent temperatures in the first quintile, or lowest 20% of temperature values within the Mystic River Watershed. Conversely, the darkest red represents the fifth quintile, or top 20% of highest temperatures. This relative distribution allows us to see that, in both cases, the highest temperatures on August 12, 2021, were concentrated along the coast, emanating from Logan Airport. Temperatures cool as we go west and north. The biggest difference in pattern is that the Wicked Hot Mystic map shows a strong southeast to northwest gradient, dropping off dramatically northwest of Malden and Medford. By contrast, the the PRISM max temperature map shows north-south gradient, with warmest temperatures running from Logan to Somerville, and dropping as one heads north of that line. 
 ```{r}
-#| label: fig-map800mTemp
-#| fig-width: 7
+#| label: map800mTemp
 
 # extract days of interest and convert to Fahrenheit
 Aug122021 <- tmaxStack19962025[["prism_tmax_us_30s_20210812"]] * 1.8 + 32
@@ -305,47 +356,54 @@ Aug122021 <- project(Aug122021, "EPSG:26986") |>
   crop(y = MES) |> 
   mask(mask = MES)
 
-# crop PRISM raster to Mystic River Watershed to provide common raster
-Aug122021myrw <- crop(Aug122021, myrw) |> 
-  mask(mask = myrw)
-
-# resample MYRWA 3pm temp to PRISM and compare
-Aug12temp3pm800m <- resample(Aug12temp3pm, Aug122021myrw, method = "average")
-
-# create maps contrasting the two
-Aug12temp3pmMap800 <- tm_shape(Aug12temp3pm800m) + 
-  tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-                                           style = "quantile", 
-                                           n = 5),
-            col_alpha = 0.6,
-            col.legend = tm_legend(title = "Temp F",
-                                   position = tm_pos_out("center", "bottom"),
-                                   orientation = "landscape")) +
-  tm_shape(myrw) +
-  tm_borders(lwd = 2) +
-  tm_basemap("Esri.WorldTopoMap") +
-  tm_title("Wicked Hot Mystic 800m - Aug 12, 2021")
-
-PRISMAug12 <- tm_shape(Aug122021myrw) + 
-  tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
-                                           style = "quantile", 
-                                           n = 5),
-            col_alpha = 0.6,
-            col.legend = tm_legend(title = "Temp F",
-                                   position = tm_pos_out("center", "bottom"),
-                                   orientation = "landscape")) +
-  tm_shape(myrw, is.main = TRUE) +
-  tm_borders(lwd = 2) +
-  tm_basemap("Esri.WorldTopoMap") +
-  tm_title("PRISM Max Air Temp - Aug 12, 2021")
-
-tmap_arrange(Aug12temp3pmMap800, PRISMAug12, ncol = 2)
+# # RUN INTERACTIVELY TO PRESERVE QUALITY OF BASEMAP IN PNG
+# # crop PRISM raster to Mystic River Watershed to provide common raster
+# Aug122021myrw <- crop(Aug122021, myrw) |> 
+#   mask(mask = myrw)
+# 
+# # resample MYRWA 3pm temp to PRISM and compare
+# Aug12temp3pm800m <- resample(Aug12temp3pm, Aug122021myrw, method = "average")
+# 
+# # create maps contrasting the two
+# Aug12temp3pmMap800 <- tm_shape(Aug12temp3pm800m) + 
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
+#                                            style = "quantile", 
+#                                            n = 5),
+#             col_alpha = 0.6,
+#             col.legend = tm_legend(title = "Temp F",
+#                                    position = tm_pos_out("center", "bottom"),
+#                                    orientation = "landscape",
+#                                    frame = FALSE)) +
+#   tm_shape(myrw) +
+#   tm_borders(lwd = 2) +
+#   tm_basemap("Esri.WorldTopoMap") +
+#   tm_title("Wicked Hot Mystic 800m - Aug 12, 2021")
+# 
+# PRISMAug12 <- tm_shape(Aug122021myrw) + 
+#   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
+#                                            style = "quantile", 
+#                                            n = 5),
+#             col_alpha = 0.6,
+#             col.legend = tm_legend(title = "Temp F",
+#                                    position = tm_pos_out("center", "bottom"),
+#                                    orientation = "landscape",
+#                                    frame = FALSE)) +
+#   tm_shape(myrw, is.main = TRUE) +
+#   tm_borders(lwd = 2) +
+#   tm_basemap("Esri.WorldTopoMap") +
+#   tm_title("PRISM Max Air Temp - Aug 12, 2021")
+# 
+# map800mTemp <- tmap_arrange(Aug12temp3pmMap800, PRISMAug12, ncol = 2)
+# 
+# tmap_save(map800mTemp, filename = "map800mTemp.png", dpi = 600, width = 4, height = 3.5, units = "in", 
+#           device = ragg::agg_png)
 ```
+![Comparison of modeled air temperature in the Mystic River Watershed on August 12, 2021](map800mTemp.png){#fig-map800mTemp fig-alt="Maps comparing modeled air temperatures on August 12, 2021 in the Mystic River Watershed in Massachusetts" .lightbox}
 
 When we zoom out to larger scale with the PRISM data, we can see that maximum temperatures show a complex pattern. Although high temperatures are more common in inland areas of the state, we nevertheless see significant high temperatures along the coast south of Boston as well. The latter demonstrates that coastal proximity does not automatically preclude the potential for significant warming in those communities. 
 ```{r}
-#| label: fig-PRISMheatState
-#| fig-width: 7
+#| label: PRISMheatState
+#| eval: false
 
 PRISMheatState <- tm_shape(Aug122021) + 
   tm_raster(col.scale = tm_scale_intervals(values = "brewer.yl_or_rd", 
@@ -354,7 +412,8 @@ PRISMheatState <- tm_shape(Aug122021) +
             col_alpha = 0.5,
             col.legend = tm_legend(title = "Temp F",
                                    position = tm_pos_out("center", "bottom"),
-                                   orientation = "landscape")) +
+                                   orientation = "landscape",
+                                   frame = FALSE)) +
   tm_shape(myrw) +
   tm_borders(lwd = 1.5) +
   tm_basemap("Esri.WorldTopoMap") +
@@ -371,14 +430,18 @@ PRISMheatState <- tm_shape(Aug122021) +
             col_alpha = 0.5,
             col.legend = tm_legend(title = "Temp F",
                                    position = tm_pos_out("center", "bottom"),
-                                   orientation = "landscape")) +
+                                   orientation = "landscape",
+                                   frame = FALSE)) +
   tm_shape(myrw) +
   tm_borders(lwd = 1.5) +
    tm_shape(ma_urban2, is.main = TRUE) +
   tm_basemap("Esri.WorldTopoMap")
  
- tmap_arrange(PRISMheatState, PRISMheatBOS, ncol = 2)
+ PRISMheatState <- tmap_arrange(PRISMheatState, PRISMheatBOS, ncol = 2)
+ 
+ tmap_save(PRISMheatState, filename = "PRISMheatState.png", dpi = 600, width = 4, height = 3.5, units = "in", device = ragg::agg_png)
 ```
+![PRISM maximum temperatures across Massachusetts on August 12, 2021](PRISMheatState.png){#fig-PRISMheatState fig-alt="Map of PRISM maximum temperatures across Massachusetts on August 12, 2021" .lightbox}
 
 Finally, to return to the distinction between the temperature data captured by Wicked Hot Mystic versus the Extreme Heat Days indicator, it is instructive to consider how these daily temperature maximums would be represented in the Extreme Heat Days metric. August 12, 2021 was one of several days that week with high temperatures. Because there were at least 3 contiguous days that week with temperatures above 85F, this time period could be classified as an Unhealthy Heat Event. Most of Massachusetts experienced hot weather that week. As a result, nearly the entire state experienced an Unhealthy Heat Event. Measured this way, we can see that most of the Commonwealth was exposed to high heat, but the magnitude of these differences is not communicated by this particular metric. 
 ```{r}

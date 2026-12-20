@@ -443,7 +443,83 @@ PRISMheatState <- tm_shape(Aug122021) +
 ```
 ![PRISM maximum temperatures across Massachusetts on August 12, 2021](PRISMheatState.png){#fig-PRISMheatState fig-alt="Map of PRISM maximum temperatures across Massachusetts on August 12, 2021" .lightbox}
 
-Finally, to return to the distinction between the temperature data captured by Wicked Hot Mystic versus the Extreme Heat Days indicator, it is instructive to consider how these daily temperature maximums would be represented in the Extreme Heat Days metric. August 12, 2021 was one of several days that week with high temperatures. Because there were at least 3 contiguous days that week with temperatures above 85F, this time period could be classified as an Unhealthy Heat Event. Most of Massachusetts experienced hot weather that week. As a result, nearly the entire state experienced an Unhealthy Heat Event. Measured this way, we can see that most of the Commonwealth was exposed to high heat, but the magnitude of these differences is not communicated by this particular metric. 
+Finally, to return to the distinction between the temperature data captured by Wicked Hot Mystic versus the Extreme Heat Days indicator, it is instructive to consider how these daily temperature maximums would be represented in the Extreme Heat Days metric. August 12, 2021 was one of several days that week with high temperatures (@fig-TempObs). 
+```{r}
+#| label: fig-TempObs
+
+# graph of max temps across verious MA cities Aug 10 - 16, 2021
+BOS <- read_csv("../Aug2021DailyTempsdataBOS.csv", skip = 1) |> 
+  select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+  filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+  mutate(City = "Boston Logan")
+  
+LOWELL <- read_csv("../Aug2021DailyTempsdataLOWELL.csv", skip = 1) |> 
+  select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+  filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+  mutate(City = "Lowell")
+
+# SPRINGFIELD <- read_csv("../SPRINGFIELD.csv", skip = 1) |> 
+#   select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+#   filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+#   mutate(City = "Springfield")
+
+WESTFIELD <- read_csv("../Aug2021DailyTempsdataWESTFIELD.csv", skip = 1) |> 
+  select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+  filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+  mutate(City = "Westfield")
+
+FITCHBURG <- read_csv("../FITCHBURG COOP.csv", skip = 1) |> 
+  select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+  filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+  mutate(City = "Fitchburg")
+
+# Brockton txt file needs special handling
+# 1. Define exact column names (combining rows 2 and 3)
+col_names <- c(
+  "Date", 
+  "TAVG_Deg_F", 
+  "TMAX (Degrees Fahrenheit)", 
+  "TMIN_Deg_F", 
+  "PRCP_Inches", 
+  "SNOW_Inches", 
+  "SNWD_Inches"
+)
+
+# 2. Read the fixed-width file starting at line 4
+BROCKTON <- read_fwf(
+  "../BROCKTON.txt",
+  skip = 3, # Skips title (line 1), variable names (line 2), and units (line 3)
+  col_positions = fwf_widths(
+    widths = c(10, 7, 7, 7, 7, 7, 7),
+    col_names = col_names
+  ),
+  col_types = cols(
+    Date = col_date(format = "%Y-%m-%d"),
+    .default = col_double()
+  )
+) |> 
+  select(Date, `TMAX (Degrees Fahrenheit)`) |> 
+  filter(Date >= "2021-08-09" & Date <= "2021-08-17") |> 
+  mutate(City = "Brockton")
+
+# combine into tidy format
+CityTemps <- rbind(BOS, LOWELL, WESTFIELD, FITCHBURG, BROCKTON)
+
+
+CityTemps |> 
+  ggplot(aes(x = Date, y = `TMAX (Degrees Fahrenheit)`)) +
+  geom_point(aes(color = `TMAX (Degrees Fahrenheit)`)) +
+  scale_color_gradient(low = "yellow", high = "red", guide = "none") +
+  geom_line(aes(linetype = City)) +
+  ylim(70, 100) +
+  geom_hline(yintercept = 85, color = "red", alpha = 0.4) +
+  theme_minimal() +
+  labs(title = "Observed Daily Maximum Temps, Aug 10 - 16, 2021",
+       x = "", y = "Temp (°F)", linetype = "") +
+  theme(legend.position = "bottom")
+```
+
+Because there were at least 3 contiguous days that week with temperatures above 85°F, this time period could be classified as an Unhealthy Heat Event. Most of Massachusetts experienced hot weather that week. As a result, nearly the entire state experienced an Unhealthy Heat Event. Measured this way, we can see that most of the Commonwealth was exposed to high heat, but the magnitude of these differences is not communicated by this particular metric. 
 ```{r}
 #| label: fig-HeatEvent
 

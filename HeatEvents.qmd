@@ -503,20 +503,50 @@ BROCKTON <- read_fwf(
   mutate(City = "Brockton")
 
 # combine into tidy format
-CityTemps <- rbind(BOS, LOWELL, WESTFIELD, FITCHBURG, BROCKTON)
+CityTemps <- rbind(BOS, LOWELL, WESTFIELD, FITCHBURG, BROCKTON) |> 
+  mutate(Date = as.POSIXct(Date, format = "%Y/%m/%d %H:%M"))
 
+# create a color gradient to illustrate heat event period. based on https://www.r-bloggers.com/2019/10/making-a-background-color-gradient-in-ggplot2/
+# create df with start and end times for heat event and hottest or "core" period of heat event
+heatEvent <- data.frame(start = as.POSIXct("2021-08-10 10:00"),
+                        end = as.POSIXct("2021-08-15 00:00"))
 
-CityTemps |> 
-  ggplot(aes(x = Date, y = `TMAX (Degrees Fahrenheit)`)) +
-  geom_point(aes(color = `TMAX (Degrees Fahrenheit)`)) +
-  scale_color_gradient(low = "yellow", high = "red", guide = "none") +
-  geom_line(aes(linetype = City)) +
-  ylim(70, 100) +
+heatEventCore <- data.frame(start = as.POSIXct("2021-08-12 00:00"),
+                        end = as.POSIXct("2021-08-12 22:00"))
+
+# make a variable for the color mapping
+color_dat <- data.frame(time = seq(heatEvent$start, heatEvent$end, by = "30 min")) |> 
+  mutate(color = 0,
+         color = replace(color,
+                         time < heatEventCore$start,
+                         seq(100,0, length.out = sum(time < heatEventCore$start))),
+         color = replace(color,
+                         time > heatEventCore$end,
+                         seq(0,100, length.out = sum(time > heatEventCore$end))))
+
+# draw the plot
+ ggplot() + 
+   geom_segment(data = color_dat,
+               aes(x = time, xend = time,
+                   y = -Inf, yend = Inf, color = color), alpha = 0.6,
+               show.legend = FALSE) +
+   scale_color_gradient(low = "#bd0026", high = "#ffffcc", guide = "none") +
+  geom_point(data = CityTemps, aes(x = Date, y = `TMAX (Degrees Fahrenheit)`), color = "blue") +
+  # scale_color_gradient(low = "yellow", high = "red", guide = "none") + # messes up the background gradient
+  geom_line(data = CityTemps, aes(x = Date, y = `TMAX (Degrees Fahrenheit)`, 
+                                      linetype = City)) +
+  ylim(75, 100) +
   geom_hline(yintercept = 85, color = "red", alpha = 0.4) +
   theme_minimal() +
   labs(title = "Observed Daily Maximum Temps, Aug 10 - 16, 2021",
-       x = "", y = "Temp (°F)", linetype = "") +
-  theme(legend.position = "bottom")
+       subtitle = expression(italic("Unhealthy Heat Event across select Massachusets cities")),
+       x = "", y = "Temperature (°F)", linetype = "") +
+        scale_y_continuous(sec.axis = sec_axis(~ (. - 32) * 5 / 9 , 
+                                            name =  expression( Temperature~(degree*C)),
+                                            breaks = seq(24, 38, by = 2)) ) +
+  theme(legend.position = "bottom") +
+   annotate("text", x = as.POSIXct("2021-08-12 20:00"), y = 85.7, color = "gray24",
+            label = expression(italic("Heat Event Threshold")))
 ```
 
 Because there were at least 3 contiguous days that week with temperatures above 85°F, this time period could be classified as an Unhealthy Heat Event. Most of Massachusetts experienced hot weather that week. As a result, nearly the entire state experienced an Unhealthy Heat Event. Measured this way, we can see that most of the Commonwealth was exposed to high heat, but the magnitude of these differences is not communicated by this particular metric. 

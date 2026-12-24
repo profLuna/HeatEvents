@@ -169,7 +169,7 @@ tm_shape(MES_muni) +
   tm_title("90th Percentile Massachusetts Municipalities\nfor Heat Event Frequency")
 ```
 
-There is also a difference in Extreme Heat Day frequency between the urban and non-urban areas of the state, which is consistent with expectation. Urban areas, with greater levels of impervious surface and less tree canopy cover, tend to retain heat and become hotter than surrounding rural or less developed areas. #fig-UrbanMap shows urban areas of the state, defined by the US Census, overlaid on Extreme Heat Days by block group. @fig-urbanHeatBoxplot contrasts the disribution of Extreme Heat Days between urban and non-urban block groups across the state. 
+There is also a difference in Extreme Heat Day frequency between the urban and non-urban areas of the state, which is consistent with expectation. Urban areas, with greater levels of impervious surface and less tree canopy cover, tend to retain heat and become hotter than surrounding rural or less developed areas. @fig-UrbanMap shows urban areas of the state, defined by the US Census, overlaid on Extreme Heat Days by block group. @fig-urbanHeatBoxplot contrasts the disribution of Extreme Heat Days between urban and non-urban block groups across the state. 
 ```{r}
 #| label: heatUrbanMap
 #| eval: false
